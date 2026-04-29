@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Brawl Legends — выбери бойца</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            padding: 16px;
+        }
+        .game-container {
+            max-width: 500px;
+            width: 100%;
+            background: #2c3e2f;
+            background-image: radial-gradient(circle at 10% 20%, rgba(80,110,70,0.5) 2%, transparent 2.5%);
+            background-size: 38px 38px;
+            border-radius: 64px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,200,0.2);
+            padding: 20px 18px 30px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2rem;
+            background: #f5b642;
+            display: inline-block;
+            padding: 8px 28px;
+            border-radius: 60px;
+            color: #2d2b0f;
+            text-shadow: 2px 2px 0 #ffdc97;
+            margin: 0 0 12px 0;
+            box-shadow: inset 0 -2px 0 #b4621a, 0 6px 10px black;
+        }
+        .stats-panel {
+            background: #1e2a1a;
+            border-radius: 48px;
+            padding: 12px 16px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: #ffefb0;
+            font-weight: bold;
+        }
+        .stat {
+            background: #2c3f24;
+            padding: 5px 14px;
+            border-radius: 36px;
+            flex: 1;
+        }
+        .fighters-grid {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 12px 0;
+            margin: 15px 0;
+            scrollbar-width: thin;
+        }
+        .fighter-card {
+            background: #40371f;
+            min-width: 130px;
+            border-radius: 48px;
+            padding: 12px;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 2px solid #dec27a;
+        }
+        .fighter-card.selected {
+            background: #e0a82b;
+            transform: scale(0.98);
+            border-color: gold;
+            box-shadow: 0 0 0 2px #ffd966;
+        }
+        .fighter-emoji {
+            font-size: 3.2rem;
+        }
+        .fighter-name {
+            font-weight: bold;
+        }
+        .attack-btn {
+            background: #cb6e2e;
+            border: none;
+            font-size: 1.6rem;
+            padding: 18px;
+            border-radius: 120px;
+            width: 85%;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 0 #572c0a;
+            box-shadow: 0 7px 0 #7e3e12;
+            cursor: pointer;
+            transition: 0.03s linear;
+            margin: 12px 0;
+        }
+        .attack-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #7e3e12;
+        }
+        .enemy-area {
+            background: #1e281c;
+            border-radius: 56px;
+            padding: 18px;
+            margin: 15px 0;
+        }
+        .enemy {
+            background: #561f1f;
+            border-radius: 50px;
+            padding: 10px;
+            color: #ffb7b7;
+        }
+        .upgrade-btn {
+            background: #2a6230;
+            border: none;
+            border-radius: 60px;
+            padding: 10px 18px;
+            font-weight: bold;
+            color: white;
+            margin: 6px;
+            cursor: pointer;
+        }
+        .admin-panel {
+            background: #1f2e1b;
+            border-radius: 48px;
+            margin-top: 20px;
+            padding: 12px;
+        }
+        .leaderboard {
+            background: #2c271c;
+            border-radius: 48px;
+            padding: 12px;
+            margin-top: 16px;
+            color: #ffecb3;
+            text-align: left;
+        }
+        .leader-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .leader-item {
+            display: flex;
+            justify-content: space-between;
+            background: #423d2a;
+            margin: 4px 0;
+            padding: 6px 12px;
+            border-radius: 30px;
+        }
+        input {
+            border-radius: 40px;
+            border: none;
+            padding: 8px;
+            text-align: center;
+        }
+        .hidden {
+            display: none;
+        }
+        button {
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="app">
+    <h1>⚔️ BRAWL LEGENDS ⚔️</h1>
+    
+    <div class="stats-panel">
+        <div class="stat">💰 Монеты <span id="coins">0</span></div>
+        <div class="stat">🏆 Победы <span id="wins">0</span></div>
+        <div class="stat">⚡ Уровень <span id="brawlerLvl">1</span></div>
+    </div>
+    
+    <div class="fighters-grid" id="fightersGrid">
+        <!-- динамические бойцы -->
+    </div>
+    
+    <div class="enemy-area">
+        <div class="enemy">
+            <div>👾 ПРОТИВНИК: <span id="enemyName">Гоблин</span></div>
+            <div>❤️ Здоровье: <span id="enemyHp">100</span></div>
+            <div>💥 Урон по вам: <span id="enemyDmg">10</span></div>
+        </div>
+    </div>
+    
+    <button class="attack-btn" id="attackBtn">🤜 АТАКОВАТЬ 🤛</button>
+    
+    <div style="display: flex; gap: 10px; justify-content: center;">
+        <button class="upgrade-btn" id="upgradeDmgBtn">⬆️ Урон +5 (50💰)</button>
+        <button class="upgrade-btn" id="healBtn">💚 Восстановить 30HP (30💰)</button>
+    </div>
+    
+    <!-- Админ панель (пароль Артем202) -->
+    <div class="admin-panel">
+        <div id="adminLoginZone">
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="adminPassInput" placeholder="пароль админа">
+                <button id="adminLoginBtn">Войти</button>
+            </div>
+        </div>
+        <div id="adminTools" class="hidden">
+            <button id="addCoinsBtn">➕ +1000 монет</button>
+            <button id="resetLeaderBtn">♻️ Сброс лидеров</button>
+            <button id="spawnBossBtn">👾 Призвать босса</button>
+        </div>
+    </div>
+    
+    <!-- Доска лидеров по победам -->
+    <div class="leaderboard">
+        <div style="text-align:center; font-weight:bold;">🏆 ТАБЛИЦА ЛИДЕРОВ (победы) 🏆</div>
+        <div id="leaderList" class="leader-list">загрузка...</div>
+    </div>
+</div>
+
+<script>
+    // ---------- ДАННЫЕ ИГРОКА ----------
+    let coins = 200;
+    let totalWins = 0;
+    let currentFighter = null;
+    
+    // список бойцов
+    let fighters = [
+        { id: "shelly", name: "Шелли", emoji: "🤠", baseDmg: 22, baseHp: 110, cost: 0, unlocked: true },
+        { id: "colt", name: "Кольт", emoji: "🔫", baseDmg: 28, baseHp: 95, cost: 250, unlocked: false },
+        { id: "bull", name: "Булл", emoji: "🐂", baseDmg: 35, baseHp: 150, cost: 500, unlocked: false },
+        { id: "leon", name: "Леон", emoji: "🦎", baseDmg: 40, baseHp: 120, cost: 900, unlocked: false }
+    ];
+    
+    let playerDamageUpgrade = 0;   // дополнительный урон
+    let playerHp = 110;            // текущее здоровье
+    let maxHp = 110;
+    
+    // враг
+    let currentEnemy = {
+        name: "Гоблин",
+        hp: 100,
+        maxHp: 100,
+        damage: 10,
+        reward: 45
+    };
+    
+    let enemyDefeatedStreak = 0;
+    
+    // админ
+    const ADMIN_PASS = "Артем202";
+    let adminLogged = false;
+    
+    // лидеры
+    let leaderboard = [];
+    let playerName = null;
+    
+    // DOM
+    const coinsSpan = document.getElementById("coins");
+    const winsSpan = document.getElementById("wins");
+    const brawlerLvlSpan = document.getElementById("brawlerLvl");
+    const fightersGrid = document.getElementById("fightersGrid");
+    const enemyNameSpan = document.getElementById("enemyName");
+    const enemyHpSpan = document.getElementById("enemyHp");
+    const enemyDmgSpan = document.getElementById("enemyDmg");
+    const attackBtn = document.getElementById("attackBtn");
+    const upgradeDmgBtn = document.getElementById("upgradeDmgBtn");
+    const healBtn = document.getElementById("healBtn");
+    const adminPassInput = document.getElementById("adminPassInput");
+    const adminLoginBtn = document.getElementById("adminLoginBtn");
+    const adminTools = document.getElementById("adminTools");
+    const addCoinsBtn = document.getElementById("addCoinsBtn");
+    const resetLeaderBtn = document.getElementById("resetLeaderBtn");
+    const spawnBossBtn = document.getElementById("spawnBossBtn");
+    const leaderListDiv = document.getElementById("leaderList");
+    const adminLoginZone = document.getElementById("adminLoginZone");
+    
+    // helpers
+    function updateUI() {
+        coinsSpan.innerText = Math.floor(coins);
+        winsSpan.innerText = totalWins;
+        let currentDmg = currentFighter ? currentFighter.baseDmg + playerDamageUpgrade : 22;
+        brawlerLvlSpan.innerText = playerDamageUpgrade / 5 + 1;
+        document.querySelector("#upgradeDmgBtn").innerHTML = `⬆️ Урон +5 (${50 + playerDamageUpgrade*2}💰)`;
+        // здоровье игрока отображаем в статистике ? добавим дополнительно
+    }
+    
+    function updateEnemyUI() {
+        enemyNameSpan.innerText = currentEnemy.name;
+        enemyHpSpan.innerText = Math.max(0, currentEnemy.hp);
+        enemyDmgSpan.innerText = currentEnemy.damage;
+    }
+    
+    function takeDamage(amount) {
+        playerHp -= amount;
+        if (playerHp <= 0) {
+            alert("💀 Вас победили! Возрождение за 50 монет 💀");
+            if (coins >= 50) {
+                coins -= 50;
+                playerHp = maxHp;
+            } else {
+                playerHp = maxHp;
+                coins = Math.max(0, coins - 10);
+            }
+            updateUI();
+        }
+        if (playerHp > maxHp) playerHp = maxHp;
+    }
+    
+    function spawnNewEnemy() {
+        let enemies = [
+            { name: "Гоблин", hp: 90 + enemyDefeatedStreak * 8, damage: 9 + Math.floor(enemyDefeatedStreak/3), reward: 45 + enemyDefeatedStreak * 4 },
+            { name: "Орк", hp: 130 + enemyDefeatedStreak * 10, damage: 14 + Math.floor(enemyDefeatedStreak/2), reward: 65 + enemyDefeatedStreak * 6 },
+            { name: "Тролль", hp: 200 + enemyDefeatedStreak * 12, damage: 19 + Math.floor(enemyDefeatedStreak/2), reward: 90 + enemyDefeatedStreak * 8 }
+        ];
+        let r = Math.floor(Math.random() * enemies.length);
+        let newE = { ...enemies[r] };
+        if (currentEnemy.name === "БОСС МЕГА") {
+            newE = { name: "Гоблин", hp: 90 + enemyDefeatedStreak * 8, damage: 9 + Math.floor(enemyDefeatedStreak/3), reward: 45 + enemyDefeatedStreak * 4 };
+        }
+        currentEnemy = {
+            name: newE.name,
+            hp: newE.hp,
+            maxHp: newE.hp,
+            damage: newE.damage,
+            reward: newE.reward
+        };
+        updateEnemyUI();
+    }
+    
+    function attack() {
+        if (!currentFighter) return;
+        let dmg = currentFighter.baseDmg + playerDamageUpgrade;
+        // критический удар иногда
+        let isCrit = Math.random() < 0.15;
+        let totalDmg = isCrit ? dmg * 1.8 : dmg;
+        totalDmg = Math.floor(totalDmg);
+        currentEnemy.hp -= totalDmg;
+        
+        // визуальный фидбек
+        attackBtn.style.transform = "scale(0.94)";
+        setTimeout(() => attackBtn.style.transform = "", 80);
+        
+        if (currentEnemy.hp <= 0) {
+            // победа
+            let reward = currentEnemy.reward;
+            coins += reward;
+            totalWins++;
+            updateUI();
+            saveGame();
+            updateLeaderboardForPlayer();
+            enemyDefeatedStreak++;
+            spawnNewEnemy();
+            // после победы враг не атакует?
+            updateEnemyUI();
+        } else {
+            // враг контратакует
+            let enemyHit = currentEnemy.damage;
+            takeDamage(enemyHit);
+        }
+        updateUI();
+        saveGame();
+        updateLeaderboardForPlayer();
+    }
+    
+    function upgradeDamage() {
+        let cost = 50 + playerDamageUpgrade * 2;
+        if (coins >= cost) {
+            coins -= cost;
+            playerDamageUpgrade += 5;
+            updateUI();
+            saveGame();
+        } else {
+            upgradeDmgBtn.style.backgroundColor = "#643a1e";
+            setTimeout(() => upgradeDmgBtn.style.backgroundColor = "#2a6230", 200);
+        }
+    }
+    
+    function healPlayer() {
+        let cost = 30;
+        if (coins >= cost && playerHp < maxHp) {
+            coins -= cost;
+            playerHp = Math.min(maxHp, playerHp + 30);
+            updateUI();
+            saveGame();
+        } else {
+            healBtn.style.backgroundColor = "#643a1e";
+            setTimeout(() => healBtn.style.backgroundColor = "#2a6230", 200);
+        }
+    }
+    
+    function buyFighter(fighterId) {
+        let f = fighters.find(f => f.id === fighterId);
+        if (!f || f.unlocked) return false;
+        if (coins >= f.cost) {
+            coins -= f.cost;
+            f.unlocked = true;
+            selectFighter(fighterId);
+            renderFighters();
+            updateUI();
+            saveGame();
+            return true;
+        }
+        return false;
+    }
+    
+    function selectFighter(id) {
+        let f = fighters.find(f => f.id === id);
+        if (f && f.unlocked) {
+            currentFighter = f;
+            maxHp = f.baseHp;
+            if (playerHp > maxHp) playerHp = maxHp;
+            updateUI();
+        }
+        renderFighters();
+    }
+    
+    function renderFighters() {
+        fightersGrid.innerHTML = "";
+        fighters.forEach(f => {
+            let card = document.createElement("div");
+            card.className = "fighter-card";
+            if (currentFighter && currentFighter.id === f.id) card.classList.add("selected");
+            card.innerHTML = `
+                <div class="fighter-emoji">${f.emoji}</div>
+                <div class="fighter-name">${f.name}</div>
+                <div style="font-size:12px">⚔️ ${f.baseDmg} dmg | ❤️ ${f.baseHp}</div>
+                ${!f.unlocked ? `<div style="background:#000000aa; border-radius:40px; padding:4px">💰 ${f.cost}</div>` : "<div>✅ Доступен</div>"}
+            `;
+            card.onclick = () => {
+                if (f.unlocked) selectFighter(f.id);
+                else buyFighter(f.id);
+            };
+            fightersGrid.appendChild(card);
+        });
+    }
+    
+    // ЛИДЕРЫ
+    function initPlayerName() {
+        let saved = localStorage.getItem("brawlPlayerName");
+        if (saved) { playerName = saved; return; }
+        let defaultName = "Боец" + Math.floor(Math.random()*1000);
+        let name = prompt("🏆 Введите имя для таблицы лидеров:", defaultName);
+        if (!name) name = "Аноним";
+        playerName = name.slice(0, 14);
+        localStorage.setItem("brawlPlayerName", playerName);
+    }
+    
+    function loadLeaderboard() {
+        let stored = localStorage.getItem("brawlLeaderboard");
+        if (stored) leaderboard = JSON.parse(stored);
+        else leaderboard = [];
+        renderLeaderboard();
+    }
+    
+    function saveLeaderboard() { localStorage.setItem("brawlLeaderboard", JSON.stringify(leaderboard)); }
+    
+    function renderLeaderboard() {
+        let sorted = [...leaderboard].sort((a,b)=> b.wins - a.wins).slice(0,10);
+        if (sorted.length===0){ leaderListDiv.innerHTML="<div>Нет данных</div>"; return; }
+        let html = "";
+        sorted.forEach((p,i)=>{
+            let medal = i===0?"🥇":i===1?"🥈":i===2?"🥉":`${i+1}`;
+            html+=`<div class="leader-item"><span>${medal} ${p.name}</span><span>🏆 ${p.wins}</span></div>`;
+        });
+        leaderListDiv.innerHTML = html;
+    }
+    
+    function updateLeaderboardForPlayer() {
+        if (!playerName) return;
+        let existing = leaderboard.find(l=>l.name===playerName);
+        if(existing) existing.wins = totalWins;
+        else leaderboard.push({ name: playerName, wins: totalWins });
+        leaderboard.sort((a,b)=>b.wins - a.wins);
+        if(leaderboard.length>20) leaderboard = leaderboard.slice(0,20);
+        saveLeaderboard();
+        renderLeaderboard();
+    }
+    
+    // АДМИН
+    function adminLogin() {
+        if (adminPassInput.value === ADMIN_PASS) {
+            adminLogged = true;
+            adminLoginZone.classList.add("hidden");
+            adminTools.classList.remove("hidden");
+        } else alert("Неверный пароль!");
+    }
+    function addCoinsAdmin() { if(adminLogged){ coins += 1000; updateUI(); saveGame();} }
+    function resetLeaderboard() { if(adminLogged){ leaderboard = []; saveLeaderboard(); renderLeaderboard();} }
+    function spawnBoss() {
+        if(!adminLogged) return;
+        currentEnemy = { name: "👑 БОСС МЕГА", hp: 800, maxHp:800, damage: 45, reward: 450 };
+        updateEnemyUI();
+    }
+    
+    // сохранение загрузка
+    function saveGame() {
+        let save = {
+            coins, totalWins, playerDamageUpgrade, playerHp, maxHp,
+            enemyDefeatedStreak, fighters: fighters.map(f=>({id:f.id, unlocked:f.unlocked})),
+            currentFighterId: currentFighter? currentFighter.id: "shelly",
+            enemy: currentEnemy
+        };
+        localStorage.setItem("brawlSave", JSON.stringify(save));
+    }
+    
+    function loadGame() {
+        let data = localStorage.getItem("brawlSave");
+        if(data){
+            let s = JSON.parse(data);
+            coins = s.coins; totalWins = s.totalWins; playerDamageUpgrade = s.playerDamageUpgrade;
+            playerHp = s.playerHp; maxHp = s.maxHp; enemyDefeatedStreak = s.enemyDefeatedStreak;
+            if(s.enemy) currentEnemy = s.enemy;
+            if(s.fighters) {
+                s.fighters.forEach(f=>{ let ff = fighters.find(fi=>fi.id===f.id); if(ff) ff.unlocked = f.unlocked; });
+            }
+            if(s.currentFighterId) selectFighter(s.currentFighterId);
+            updateUI(); updateEnemyUI();
+        } else {
+            selectFighter("shelly");
+        }
+    }
+    
+    // инициализация
+    function init() {
+        initPlayerName();
+        loadGame();
+        loadLeaderboard();
+        renderFighters();
+        updateUI();
+        updateEnemyUI();
+        
+        attackBtn.onclick = attack;
+        upgradeDmgBtn.onclick = upgradeDamage;
+        healBtn.onclick = healPlayer;
+        adminLoginBtn.onclick = adminLogin;
+        addCoinsBtn.onclick = addCoinsAdmin;
+        resetLeaderBtn.onclick = resetLeaderboard;
+        spawnBossBtn.onclick = spawnBoss;
+    }
+    init();
+</script>
+</body>
+</html>
